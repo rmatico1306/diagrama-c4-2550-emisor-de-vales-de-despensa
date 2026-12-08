@@ -17,12 +17,12 @@ workspace "Plataforma de Vales de Despensa PROFINSA" "Arquitectura C4 objetivo p
 		}
 		
 		auxiliarVales = person "Auxiliar de Vales PROFINSA" {
-			description "Opera con el perfil Operador del Monedero Electrónico. Da seguimiento a tarjetas y pedidos."
+			description "Opera con el perfil Operador del Monedero Electrónico. Da seguimiento a tarjetas, pedidos y comprobantes de pago. Solicita a Contabilidad/Tesorería la validación del pago."
 			tags "Profinsa"
 		}
 		
 		contabilidad = person "Contabilidad PROFINSA" {
-			description "Verifica depósitos en banca electrónica y gestiona CFDI, notas de crédito y complementos. Su permiso para registrar el pago en firme está por confirmar."
+			description "Verifica depósitos en banca electrónica y gestiona CFDI, notas de crédito y complementos."
 			tags "Profinsa"
 		}
 		
@@ -37,7 +37,7 @@ workspace "Plataforma de Vales de Despensa PROFINSA" "Arquitectura C4 objetivo p
 		}
 		
 		plataformaProfinsa = softwareSystem "Plataforma de Monedero Electrónico PROFINSA" {
-			description "Gestiona pedidos, pagos, CFDI, dispersiones y tarjetas. Registra movimientos para consulta y conciliación. El saldo oficial reside en el Core/Procesador."
+			description "Gestiona pedidos, pagos, CFDI, dispersiones y tarjetas. PROFINSA revisa y autoriza o rechaza el pedido. La plataforma genera la proforma solo para pedidos autorizados. Registra movimientos para consulta y conciliación. El saldo oficial reside en el Core/Procesador."
 			
 			portalEmpresarial = container "Portal empresarial" {
 				description "Permite a las empresas administrar usuarios, beneficiarios, tarjetas y pedidos, así como consultar pagos, facturas y reportes. Durante la transición comparte la misma aplicación Next.js con el portal operativo y separa las funciones mediante RBAC."
@@ -191,8 +191,8 @@ workspace "Plataforma de Vales de Despensa PROFINSA" "Arquitectura C4 objetivo p
 			tags "External,Processor,PendingContract"
 		}
 		
-		patrocinadorBin = softwareSystem "Patrocinador BIN (por confirmar)" {
-			description "Entidad titular o patrocinadora del BIN utilizado por el programa de tarjetas. La identidad y la responsabilidad contractual están por confirmar."
+		patrocinadorBin = softwareSystem "Esquema BIN (propio o patrocinado, por definir)" {
+			description "El programa de tarjetas puede operar con BIN propio o patrocinado. La modalidad y las responsabilidades aplicables están por definir."
 			tags "External,BIN,PendingContract"
 		}
 		
@@ -205,11 +205,11 @@ workspace "Plataforma de Vales de Despensa PROFINSA" "Arquitectura C4 objetivo p
 		
 		pac = softwareSystem "Proveedor Autorizado de Certificación (PAC)" "Valida, timbra, certifica y procesa operaciones fiscales de CFDI. Proveedor y contrato pendientes de confirmar." "External,TaxProvider,PendingContract"
 		banco = softwareSystem "Banco / información bancaria" "Recibe transferencias y permite verificar depósitos en banca electrónica. Integración con la plataforma por confirmar." "External,Bank,PendingContract"
-		fabricanteTarjetas = softwareSystem "Fabricante y personalizador de tarjetas" "Fabrica, personaliza, empaqueta y entrega tarjetas físicas cuando aplique como proveedor separado. Alcance pendiente de confirmar con el procesador que se seleccione." "External,Supplier,PendingContract"
+		fabricanteTarjetas = softwareSystem "Fabricante y personalizador de tarjetas" "Fabrica y personaliza las tarjetas físicas. PROFINSA podrá contratar este servicio con un fabricante externo o a través del Core/Procesador. Modalidad por confirmar" "External,Supplier,PendingContract"
 		sat = softwareSystem "SAT" "Autoridad que regula, autoriza y verifica el cumplimiento del emisor." "External,Authority"
 		
 		plataformaProfinsa -> proveedorAvisos "Solicita envío de correo o SMS"
-		plataformaProfinsa -> nueve09 "Solicita operaciones de tarjetas, consultas y dispersiones"
+		plataformaProfinsa -> nueve09 "Envía dispersiones autorizadas y solicita operaciones y consultas de tarjetas"
 		nueve09 -> plataformaProfinsa "Entrega resultados y movimientos"
 		identidadAccesos -> notificaciones "Solicita envío de códigos o enlaces de recuperación"
 		colasEventos -> notificaciones "Entrega eventos para avisos operativos"
@@ -220,9 +220,12 @@ workspace "Plataforma de Vales de Despensa PROFINSA" "Arquitectura C4 objetivo p
 		empresaCliente -> atencionProfinsa "Reporta incidencias" "Línea de atención"
 		beneficiario -> plataformaProfinsa "Activa/administra su tarjeta y consulta saldo y movimientos" "App móvil / HTTPS"
 		beneficiario -> atencionProfinsa "Reporta robo, extravío o aclaraciones" "Línea de atención"
-		auxiliarVales -> plataformaProfinsa "Registra clientes, valida tarjetahabientes, da seguimiento a tarjetas y aprueba o rechaza pedidos" "HTTPS / MFA"
+		// La aprobación inicial del pedido corresponde al perfil Operador autorizado de PROFINSA.
+		// Queda pendiente ratificar si ese perfil se asigna al Auxiliar de Vales.
+		auxiliarVales -> plataformaProfinsa "Registra clientes, valida tarjetahabientes y da seguimiento a tarjetas y comprobantes de pago" "HTTPS / MFA"
 		jefeAdministrativo -> plataformaProfinsa "Autoriza el envío de la dispersión al procesador" "HTTPS / MFA"
-		contabilidad -> plataformaProfinsa "Registra el pago en firme (por confirmar) y gestiona CFDI" "HTTPS / MFA"
+		// La confirmación bancaria se registra en la plataforma. El perfil que la captura está por definir.
+		contabilidad -> plataformaProfinsa "Gestiona CFDI, notas de crédito y complementos" "HTTPS / MFA"
 		atencionProfinsa -> plataformaProfinsa "Atiende solicitudes e incidentes" "HTTPS / MFA"
 		tiSeguridad -> plataformaProfinsa "Configura cuentas y permisos y consulta bitácoras y evidencias" "HTTPS / MFA"
 		tiSeguridad -> sat "Aporta evidencias técnicas para verificaciones" "Portal / Expediente"
@@ -303,12 +306,12 @@ workspace "Plataforma de Vales de Despensa PROFINSA" "Arquitectura C4 objetivo p
 		reportes -> repositorioDocumental "Genera y almacena evidencias"
 		reportes -> auditoriaLogs "Consulta evidencia técnica"
 		
-		nueve09 -> patrocinadorBin "Opera el programa sobre BIN patrocinado/contratado" "Esquema contractual por confirmar"
+		nueve09 -> patrocinadorBin "Opera el programa con BIN propio o patrocinado, por definir" "Esquema contractual por confirmar"
 		beneficiario -> comercioRed "Paga con su tarjeta"
 		comercioRed -> nueve09 "Solicita autorización de compra"
 		nueve09 -> comercioRed "Aprueba o rechaza la compra"
 		
-		adaptadorTarjetas -> fabricanteTarjetas "Envía órdenes y recibe estados" "API/SFTP"
+		adaptadorTarjetas -> fabricanteTarjetas "Envía órdenes y recibe su estatus si la integración es directa" "API/SFTP"
 		
 		clientesComponent -> baseOperativa "Lee y escribe expediente"
 		clientesComponent -> repositorioDocumental "Gestiona documentación"
@@ -377,7 +380,7 @@ workspace "Plataforma de Vales de Despensa PROFINSA" "Arquitectura C4 objetivo p
 	
 	views {
 		systemContext plataformaProfinsa "C4-Nivel-1-Contexto" {
-			description "Contexto del emisor. Procesador por definir. Red, patrocinador BIN y proveedor de notificaciones por confirmar."
+			description "Contexto del emisor. Procesador y esquema BIN por definir. Red y proveedor de notificaciones por confirmar."
 			include *
 			include banco
 			include comercioRed
